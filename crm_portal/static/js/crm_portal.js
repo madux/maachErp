@@ -942,8 +942,10 @@ const CRM = (() => {
                     <select id="f-partner" ${dis}>${partnerOpts}</select>
                     <small style="color:#888">Can't find customer? Select empty and Fill fields below</small>
                 </div>
+                <div class="form-group full" style="border-top:1px solid #eee;padding-top:10px;margin-top:4px">
 
-                <div class="new_customer_div ${r.partner_id ? 'd-none' : ''}">
+
+                <div id="new_customer_div" class="new_customer_div ${r.partner_id ? 'd-none' : ''}">
                     <div class="new-customer-header">
                         <div>
                             <div class="new-customer-title">
@@ -1173,7 +1175,7 @@ const CRM = (() => {
         });
 
         document.getElementById('addSaleLine')?.addEventListener('click', function () {
-console.log('this is button to add line')
+        console.log('this is button to add line')
             const tbody = document.getElementById('saleTbody');
 
             const tempId = 'new_' + Date.now();
@@ -1219,15 +1221,40 @@ console.log('this is button to add line')
                 if (fpartnerphone) fpartnerphone.value = '';
                 if (fpartneremail) fpartneremail.value = '';
                 if (fpartnerstreet) fpartnerstreet.value = '';
-                newCustomerDiv?.style.setProperty('display', 'none', 'important');
+                // newCustomerDiv?.style.setProperty('display', 'none', 'important');
+                $('#new_customer_div').addClass('d-none');
 
             }
             else{
-                newCustomerDiv?.style.setProperty('display', 'block', 'important');
+                console.log("No Partner selected")
+                $('#new_customer_div').removeClass('d-none');
+                // newCustomerDiv?.style.setProperty('display', 'block', 'important');
             }
         });
         
     
+    }
+
+    // Handle customer selection
+    function toggleNewCustomer() {
+        const partnerId = $('#f-partner').val();
+        const newCustomerDiv = document.querySelector('.new_customer_div');
+
+        if (partnerId) {
+            // Hide new customer section
+            newCustomerDiv.classList.add('hidden');
+
+            // Clear all fields and remove required attributes
+            newCustomerDiv.querySelectorAll('input, select, textarea').forEach(field => {
+                field.value = '';
+                field.required = false;
+                field.removeAttribute('required');
+            });
+
+        } else {
+            // Show new customer section
+            newCustomerDiv.classList.remove('hidden');
+        }
     }
 
     function stripHtml(html) {
@@ -1710,9 +1737,9 @@ console.log('this is button to add line')
                 </div>
                 <div class="form-group">
                     <label>Select Customer </label>
-                    <select id="f-partner">${customerOpts}</select>
+                    <select id="f-partner" class="searchable-select">${customerOpts}</select>
                 </div>
-                <div class="new_customer_div">
+                <div class="new_customer_div" id="new_customer_div">
                     <div class="new-customer-header">
                         <div>
                             <div class="new-customer-title">
@@ -1785,9 +1812,11 @@ console.log('this is button to add line')
                 </div>
                 <div class="form-group full" style="border-top:1px solid #eee;padding-top:10px;margin-top:4px">
                     <label>Assign to</label>
-                    <select id="f-assign">${assignOpts}</select>
+                    <select id="f-assign" class="searchable-select" style="width:100%">
+                        <option value="">Search user...</option>
+                        ${assignOpts}
+                    </select>
                 </div>
-
                 <div class="form-group full" style="border-top:1px solid #eee;padding-top:10px;margin-top:4px">
                     <label>Currency</label>
                     <select id="f-currency">${currenciesOpts}</select>
@@ -1807,6 +1836,53 @@ console.log('this is button to add line')
 
         showLeadCreationPointer()
 
+        // Initialize searchable user selection
+        $('#f-assign').select2({
+            placeholder: 'Search and select user...',
+            allowClear: true,
+            width: '100%',
+            dropdownParent: $('#crmModal')
+        });
+
+        $('#f-partner').select2({
+            placeholder: 'Search Customer...',
+            allowClear: true,
+            width: '50%',
+            dropdownParent: $('#crmModal')
+        });
+
+        // Customer visibility handler
+        function toggleNewCustomer() {
+            const partnerId = $('#f-partner').val();
+                console.log("Partner selected", partnerId)
+
+            const $newCustomer = $('.new_customer_div');
+
+            if (partnerId && partnerId !== '') {
+
+                // Hide new customer section
+                $newCustomer.stop(true, true).hide();
+
+                // Clear all fields
+                $newCustomer.find('input, select, textarea').each(function () {
+                    $(this).val('');
+                    $(this).prop('required', false);
+                    $(this).removeAttr('required');
+                });
+
+            } else {
+
+                // Show new customer section
+                $newCustomer.stop(true, true).show();
+            }
+        }
+
+        // Listen for customer changes
+        $('#f-partner').on('change.select2', toggleNewCustomer);
+        $('#f-partner').on('change', toggleNewCustomer);
+
+        // Run when modal opens
+        toggleNewCustomer();
         
     }
 

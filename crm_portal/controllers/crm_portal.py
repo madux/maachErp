@@ -346,11 +346,27 @@ class CrmPortalController(http.Controller):
 
     @http.route('/crm-portal/api/users', type='json', auth='user')
     def api_users(self, query='', **kw):
-        domain = [('active', '=', True)]
+        domain = [
+            ('active', '=', True),
+            ('groups_id', 'in', [
+                request.env.ref('sales_team.group_sale_salesman').id,
+                request.env.ref('sales_team.group_sale_manager').id,
+            ])
+        ]
+
         if query:
             domain.append(('name', 'ilike', query))
-        users = request.env['res.users'].sudo().search(domain, limit=100)
-        return [{'id': p.id, 'name': p.name, 'email': p.email or ''} for p in users]
+
+        users = request.env['res.users'].sudo().search(domain) #, limit=100)
+
+        return [
+            {
+                'id': user.id,
+                'name': user.name,
+                'email': user.email or ''
+            }
+            for user in users
+        ]
 
     @http.route('/crm-portal/api/currency', type='json', auth='user')
     def api_currency(self, query='', **kw):
@@ -589,7 +605,7 @@ class CrmPortalController(http.Controller):
                 return {'error': 'Not found or access denied'}
             so_orders = lead.order_ids.filtered(lambda s: s.state in ['sale'])
             if so_orders:
-                return {'error': 'You cannot cancel this opportunity because the a sale order has already been generated '}
+                return {'error': 'You cannot cancel this opportunity because the a sale order has already been confirmed '}
             lead.write({'type': 'lead', 'probability': 0})
             # if not lead.stage_id:
             stage = request.env['crm.stage'].sudo().search([('is_won', '=', False)])
