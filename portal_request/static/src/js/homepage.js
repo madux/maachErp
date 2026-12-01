@@ -36,7 +36,10 @@ import { jsonrpc } from "@web/core/network/rpc_service";
     // });
 
     $( document ).ready(function() {
-
+        console.log("THEREEEEE ")
+        // if(state.userData.app_user_access.crm){
+        //     $('#crmMenuid').removeClass('d-none');
+        // }
         let setMode = function(isLight) {
             const $dashboard = $('.dashboard');
             const $btn = $('#switchModeBtn');

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_dynamic_dashboard" model="ir.actions.client">
+        <field name="name">Reporting Dashboard</field>
+        <field name="tag">dynamic_report_dashboard</field>
+    </record>
+
+    <record id="action_load_dashboard_presets" model="ir.actions.server">
+        <field name="name">Load Preset Dashboards</field>
+        <field name="model_id" ref="model_dynamic_dashboard_config"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_load_presets()</field>
+        <field name="groups_id" eval="[(4, ref('group_dashboard_manager'))]"/>
+    </record>
+</odoo>

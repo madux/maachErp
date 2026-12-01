@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="dynamic_report_dashboard.Dashboard" owl="1">
+        <div class="o_drd" t-ref="root" t-att-class="{'o_drd_collapsed': state.collapsed}">
+
+            <!-- ============================ SIDEBAR ============================ -->
+            <aside class="o_drd_sidebar">
+                <div class="o_drd_brand">
+                    <span class="o_drd_brand_icon"><i class="fa fa-area-chart"/></span>
+                    <div class="o_drd_brand_text">
+                        <strong>Reporting</strong>
+                        <small t-esc="state.company"/>
+                    </div>
+                    <button class="o_drd_toggle" t-on-click="toggleSidebar" title="Collapse menu">
+                        <i t-att-class="state.collapsed ? 'fa fa-angle-double-right' : 'fa fa-angle-double-left'"/>
+                    </button>
+                </div>
+                <div class="o_drd_menu_label">Dashboards</div>
+                <nav class="o_drd_menu">
+                    <t t-foreach="state.menu" t-as="cfg" t-key="cfg.id">
+                        <div class="o_drd_menu_group">
+                            <a href="#" class="o_drd_menu_item"
+                               t-att-class="{'active': state.configId === cfg.id and !state.sectionId}"
+                               t-att-title="cfg.name"
+                               t-on-click.prevent="() => this.selectConfig(cfg)">
+                                <span class="o_drd_menu_icon" t-attf-style="background: {{cfg.color}}1a; color: {{cfg.color}};">
+                                    <i t-attf-class="fa {{cfg.icon}}"/>
+                                </span>
+                                <span class="o_drd_menu_text" t-esc="cfg.name"/>
+                                <i t-if="cfg.sections.length" class="o_drd_caret fa"
+                                   t-att-class="state.expanded[cfg.id] ? 'fa-angle-down' : 'fa-angle-right'"/>
+                            </a>
+                            <div t-if="cfg.sections.length and state.expanded[cfg.id]" class="o_drd_submenu">
+                                <t t-foreach="cfg.sections" t-as="sec" t-key="sec.id">
+                                    <a href="#" class="o_drd_submenu_item"
+                                       t-att-class="{'active': state.sectionId === sec.id}"
+                                       t-att-title="sec.name"
+                                       t-on-click.prevent="() => this.selectSection(cfg, sec)">
+                                        <i t-attf-class="fa {{sec.icon}}" t-attf-style="color: {{sec.color}};"/>
+                                        <span class="o_drd_menu_text" t-esc="sec.name"/>
+                                    </a>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+                </nav>
+                <div class="o_drd_sidebar_footer" t-if="state.isManager">
+                    <a href="#" class="o_drd_menu_item" t-on-click.prevent="openConfiguration" title="Configuration">
+                        <span class="o_drd_menu_icon"><i class="fa fa-cog"/></span>
+                        <span class="o_drd_menu_text">Configuration</span>
+                    </a>
+                </div>
+            </aside>
+
+            <!-- ============================ MAIN ============================ -->
+            <main class="o_drd_main">
+                <t t-if="!state.menu.length and !state.loading">
+                    <div class="o_drd_empty">
+                        <i class="fa fa-sliders"/>
+                        <h3>No dashboard configured yet</h3>
+                        <p>Create a dashboard under Configuration, or load the presets for Request Applications and Accounting.</p>
+                        <button t-if="state.isManager" class="btn btn-primary" t-on-click="openConfiguration">Open Configuration</button>
+                    </div>
+                </t>
+                <t t-else="">
+                    <header class="o_drd_header">
+                        <div class="o_drd_title" t-if="state.data">
+                            <span class="o_drd_title_icon" t-attf-style="background: {{state.data.color}};">
+                                <i t-attf-class="fa {{state.data.icon}}"/>
+                            </span>
+                            <div>
+                                <h2 t-esc="state.data.title"/>
+                                <small><t t-esc="state.data.subtitle"/><t t-if="state.data.subtitle"> · </t><t t-esc="num(state.data.record_count)"/> records</small>
+                            </div>
+                        </div>
+                        <div class="o_drd_title" t-else=""><h2>Loading…</h2></div>
+                        <div class="o_drd_filters">
+                            <select class="form-select o_drd_select" t-on-change="onPeriodChange">
+                                <t t-foreach="periods" t-as="p" t-key="p[0]">
+                                    <option t-att-value="p[0]" t-att-selected="state.period === p[0]" t-esc="p[1]"/>
+                                </t>
+                            </select>
+                            <t t-if="state.period === 'custom'">
+                                <input type="date" class="form-control o_drd_date" t-att-value="state.dateFrom"
+                                       t-on-change="(ev) => this.onDateChange('dateFrom', ev)"/>
+                                <span class="o_drd_to">to</span>
+                                <input type="date" class="form-control o_drd_date" t-att-value="state.dateTo"
+                                       t-on-change="(ev) => this.onDateChange('dateTo', ev)"/>
+                            </t>
+                            <select t-if="state.data and state.data.filters.has_department" class="form-select o_drd_select"
+                                    t-on-change="(ev) => this.onFilterChange('departmentId', ev)">
+                                <option value="">All Departments</option>
+                                <t t-foreach="state.data.filters.departments" t-as="d" t-key="d.id">
+                                    <option t-att-value="d.id" t-att-selected="same(state.departmentId, d.id)" t-esc="d.name"/>
+                                </t>
+                            </select>
+                            <select t-if="state.data and state.data.filters.has_branch and state.data.filters.branches.length > 1" class="form-select o_drd_select"
+                                    t-on-change="(ev) => this.onFilterChange('branchId', ev)">
+                                <option value="">All Branches</option>
+                                <t t-foreach="state.data.filters.branches" t-as="b" t-key="b.id">
+                                    <option t-att-value="b.id" t-att-selected="same(state.branchId, b.id)" t-esc="b.name"/>
+                                </t>
+                            </select>
+                            <button class="btn btn-light o_drd_icon_btn" t-on-click="() => this.load()" title="Refresh">
+                                <i class="fa fa-refresh" t-att-class="{'fa-spin': state.loading}"/>
+                            </button>
+                            <button class="btn btn-light o_drd_icon_btn" t-on-click="printDashboard" title="Print">
+                                <i class="fa fa-print"/>
+                            </button>
+                        </div>
+                    </header>
+
+                    <div t-if="state.error" class="alert alert-danger m-3" role="alert">
+                        <i class="fa fa-exclamation-triangle me-2"/><t t-esc="state.error"/>
+                    </div>
+
+                    <div class="o_drd_body" t-att-class="{'o_drd_loading': state.loading}">
+                        <div t-if="state.loading and !state.data" class="o_drd_spinner"><i class="fa fa-circle-o-notch fa-spin"/></div>
+                        <t t-if="state.data">
+                            <!-- KPI cards -->
+                            <section class="o_drd_cards">
+                                <t t-foreach="state.data.cards" t-as="card" t-key="card.key">
+                                    <div class="o_drd_card" t-att-class="{'o_drd_clickable': card.domain}"
+                                         t-on-click="() => this.openRecords(card.domain, card.label)">
+                                        <div class="o_drd_card_top">
+                                            <span class="o_drd_card_label" t-esc="card.label"/>
+                                            <span class="o_drd_card_icon" t-attf-style="background: {{card.color}}1a; color: {{card.color}};">
+                                                <i t-attf-class="fa {{card.icon}}"/>
+                                            </span>
+                                        </div>
+                                        <div class="o_drd_card_value" t-esc="cardValue(card)" t-att-title="fmt(card.value, card.fmt)"/>
+                                        <div t-if="card.progress !== undefined" class="o_drd_progress">
+                                            <span t-attf-style="width: {{cap(card.progress)}}%; background: {{card.color}};"/>
+                                        </div>
+                                        <div class="o_drd_card_sub">
+                                            <span t-if="card.delta !== null and card.delta !== undefined" class="o_drd_delta"
+                                                  t-att-class="deltaClass(card.delta)" t-esc="fmt(card.delta, 'delta')"/>
+                                            <span t-esc="tokens(card.sub)"/>
+                                        </div>
+                                    </div>
+                                </t>
+                            </section>
+
+                            <!-- Insights -->
+                            <section t-if="state.data.insights.length" class="o_drd_panel o_drd_insights">
+                                <div class="o_drd_panel_head"><h4><i class="fa fa-lightbulb-o me-2"/>Key Insights</h4></div>
+                                <ul>
+                                    <t t-foreach="state.data.insights" t-as="ins" t-key="ins_index">
+                                        <li>
+                                            <span class="o_drd_ins_icon" t-attf-style="background: {{ins.color}}1a; color: {{ins.color}};">
+                                                <i t-attf-class="fa {{ins.icon}}"/>
+                                            </span>
+                                            <span t-out="rich(ins.text)"/>
+                                        </li>
+                                    </t>
+                                </ul>
+                            </section>
+
+                            <!-- Charts -->
+                            <section class="o_drd_grid">
+                                <t t-foreach="state.data.charts" t-as="chart" t-key="chart.key">
+                                    <div t-att-class="'o_drd_panel ' + chartCol(chart.size)">
+                                        <div class="o_drd_panel_head">
+                                            <h4 t-esc="chart.title"/>
+                                            <small t-if="chart.domains" class="text-muted">click to drill down</small>
+                                        </div>
+                                        <div class="o_drd_chart" t-att-class="{'o_drd_chart_tall': chart.size === 'full'}">
+                                            <canvas t-att-data-chart="chart.key"/>
+                                        </div>
+                                        <div t-if="chart.note" class="o_drd_note" t-esc="chart.note"/>
+                                    </div>
+                                </t>
+                            </section>
+
+                            <!-- Tables -->
+                            <section class="o_drd_grid">
+                                <t t-foreach="state.data.tables" t-as="table" t-key="table.key">
+                                    <div t-att-class="'o_drd_panel ' + chartCol(table.size)">
+                                        <div class="o_drd_panel_head">
+                                            <h4 t-esc="table.title"/>
+                                            <button class="btn btn-link btn-sm o_drd_export" t-on-click="() => this.exportTable(table)" title="Export CSV">
+                                                <i class="fa fa-download"/>
+                                            </button>
+                                        </div>
+                                        <div class="o_drd_table_wrap">
+                                            <table class="o_drd_table">
+                                                <thead>
+                                                    <tr>
+                                                        <t t-foreach="table.columns" t-as="col" t-key="col.key">
+                                                            <th t-att-class="col.fmt === 'text' ? '' : 'text-end'" t-esc="col.label"/>
+                                                        </t>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <t t-foreach="table.rows" t-as="row" t-key="row_index">
+                                                        <tr t-att-class="{'o_drd_clickable': row._domain}"
+                                                            t-on-click="() => this.openRecords(row._domain, table.title + ': ' + row.name)">
+                                                            <t t-foreach="table.columns" t-as="col" t-key="col.key">
+                                                                <td t-if="col.fmt === 'percent_bar'" class="text-end o_drd_td_bar">
+                                                                    <div class="o_drd_minibar"><span t-attf-style="width: {{cap(row[col.key])}}%;"/></div>
+                                                                    <t t-esc="fmt(row[col.key], col.fmt)"/>
+                                                                </td>
+                                                                <td t-elif="col.fmt === 'delta'" class="text-end">
+                                                                    <span class="o_drd_delta" t-att-class="deltaClass(row[col.key])" t-esc="fmt(row[col.key], 'delta')"/>
+                                                                </td>
+                                                                <td t-else="" t-att-class="col.fmt === 'text' ? '' : 'text-end'" t-esc="fmt(row[col.key], col.fmt)"/>
+                                                            </t>
+                                                        </tr>
+                                                    </t>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div t-if="table.note" class="o_drd_note" t-esc="table.note"/>
+                                    </div>
+                                </t>
+                            </section>
+
+                            <!-- Recent records -->
+                            <section t-if="state.data.recent.rows.length" class="o_drd_panel">
+                                <div class="o_drd_panel_head">
+                                    <h4>Recent Records</h4>
+                                    <a href="#" class="btn btn-link btn-sm" t-on-click.prevent="() => this.openRecords(state.data.base_domain, state.data.title)">View all <i class="fa fa-arrow-right"/></a>
+                                </div>
+                                <div class="o_drd_table_wrap">
+                                    <table class="o_drd_table">
+                                        <thead>
+                                            <tr>
+                                                <t t-foreach="state.data.recent.columns" t-as="col" t-key="col.key">
+                                                    <th t-att-class="col.fmt === 'text' ? '' : 'text-end'" t-esc="col.label"/>
+                                                </t>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="state.data.recent.rows" t-as="row" t-key="row._id">
+                                                <tr class="o_drd_clickable" t-on-click="() => this.openRecord(row._id)">
+                                                    <t t-foreach="state.data.recent.columns" t-as="col" t-key="col.key">
+                                                        <td t-if="col.key === state.data.recent.state_col">
+                                                            <span t-attf-class="o_drd_badge o_drd_badge_{{row._state_class}}" t-esc="row._state"/>
+                                                        </td>
+                                                        <td t-else="" t-att-class="col.fmt === 'text' ? '' : 'text-end'" t-esc="fmt(row[col.key], col.fmt)"/>
+                                                    </t>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </section>
+
+                            <div t-if="!state.data.record_count" class="o_drd_empty o_drd_empty_inline">
+                                <i class="fa fa-inbox"/>
+                                <h3>No records for this period</h3>
+                                <p>Try a wider date range or remove filters.</p>
+                            </div>
+                            <footer class="o_drd_footer">Generated <t t-esc="state.data.generated"/> (UTC)</footer>
+                        </t>
+                    </div>
+                </t>
+            </main>
+        </div>
+    </t>
+
+</templates>

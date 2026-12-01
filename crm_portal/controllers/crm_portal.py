@@ -32,11 +32,14 @@ class CrmPortalController(http.Controller):
         with open(file_path, 'r', encoding='utf-8') as f:
             html = f.read()
         user = request.env.user
-
+        crm_user = True if user.has_group("crm_portal.crm_user") or user.has_group('crm_portal.crm_user') else False
         data = {
             'user_id':   user.id,
             'user_name': user.name,
             'user_email': user.email or '',
+            'app_user_access': {
+                'crm': crm_user
+            }
         }
         # Return raw HTML content
         return request.make_response(
@@ -351,6 +354,7 @@ class CrmPortalController(http.Controller):
             ('groups_id', 'in', [
                 request.env.ref('sales_team.group_sale_salesman').id,
                 request.env.ref('sales_team.group_sale_manager').id,
+                request.env.ref('crm_portal.crm_user').id,
             ])
         ]
 

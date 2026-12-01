@@ -159,12 +159,19 @@ class PortalRequest(http.Controller):
         with open(file_path, 'r', encoding='utf-8') as f:
             html = f.read()
         user = request.env.user
-
+        crm_user = True if user.has_group("crm_portal.crm_user") or user.has_group('crm_portal.crm_user') else False
         data = {
             'user_id':   user.id,
             'user_name': user.name,
             'user_email': user.email or '',
+            'app_user_access': {
+                'crm': crm_user
+            }
         }
+        meta = f'<meta name="portal-user-data" content=\'{json.dumps(data)}\'>'
+        html = html.replace('</head>', f'{meta}\n</head>', 1)
+        # return request.make_response(html, headers=[('Content-Type', 'text/html')])
+        
         # Return raw HTML content
         return request.make_response(
             html,

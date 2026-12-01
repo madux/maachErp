@@ -2,7 +2,18 @@
    ERP PORTAL DASHBOARD — JQUERY APP
    ============================================================ */
 $(function () {
-
+        console.log("THEREEEEE 34322323")
+    let state = {
+        userData:    {},
+    }
+    const meta = document.querySelector('meta[name="portal-user-data"]');
+    if (meta) {
+        try { state.userData = JSON.parse(meta.getAttribute('content')); } catch(e) {}
+    }
+    console.log("fire burn them", state.userData)
+    if(state.userData.app_user_access.crm){
+        $('#crmMenuid').removeClass('d-none');
+    }
     /* ══════════════════════════════════════════════════════════
        1. THEME — DARK / LIGHT
     ══════════════════════════════════════════════════════════ */

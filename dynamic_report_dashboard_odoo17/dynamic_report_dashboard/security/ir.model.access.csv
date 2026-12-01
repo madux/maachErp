@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_dd_config_user,dynamic.dashboard.config user,model_dynamic_dashboard_config,group_dashboard_user,1,0,0,0
+access_dd_config_manager,dynamic.dashboard.config manager,model_dynamic_dashboard_config,group_dashboard_manager,1,1,1,1
+access_dd_section_user,dynamic.dashboard.config.section user,model_dynamic_dashboard_config_section,group_dashboard_user,1,0,0,0
+access_dd_section_manager,dynamic.dashboard.config.section manager,model_dynamic_dashboard_config_section,group_dashboard_manager,1,1,1,1
